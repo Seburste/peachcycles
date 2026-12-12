@@ -1,0 +1,66 @@
+#!/bin/bash
+# peach-deployer : met en ligne la dernière version de la branche main de Seburste/peachcycles.
+#
+# Installé par Seb (voir PASSATION.md) : /usr/local/sbin/peach-deployer, propriétaire root.
+# Lancé sans argument par le compte « peach » : sudo /usr/local/sbin/peach-deployer
+# La copie installée ne change pas quand le dépôt change : la mettre à jour est un geste de Seb.
+#
+# Sécurité : seuls site/, nginx.conf et la documentation peuvent passer par ce canal. Un changement
+# de docker-compose*.yml (ou de tout autre fichier) est refusé : Seb le déploie lui-même.
+set -euo pipefail
+export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
+DIR=/home/ubuntu/peachcycles
+LOG=/var/log/peach-deployer.log
+URL=https://peachcycles.com/
+COMPOSE=(docker compose -f docker-compose.yml -f docker-compose.le.yml)
+AUTORISES='^(site/.*|nginx\.conf|[^/]*\.md|scripts/.*|\.claude/.*|\.gitignore)$'
+
+g() { sudo -u ubuntu git -C "$DIR" "$@"; }
+journal() { echo "$(date '+%F %T') ${SUDO_USER:-?} $1" >> "$LOG"; }
+
+exec 9>/run/peach-deployer.lock
+flock -n 9 || { echo "REFUS : un déploiement est déjà en cours."; exit 1; }
+
+[ -z "$(g status --porcelain)" ] || { echo "REFUS : $DIR contient des modifications locales. Prévenir Seb."; exit 1; }
+g fetch --quiet origin main
+avant=$(g rev-parse --short HEAD)
+apres=$(g rev-parse --short origin/main)
+if [ "$avant" = "$apres" ]; then echo "Rien de nouveau : $avant est déjà en ligne."; exit 0; fi
+g merge-base --is-ancestor HEAD origin/main || { echo "REFUS : l'historique de main a été réécrit. Prévenir Seb."; journal "REFUS historique $avant -> $apres"; exit 1; }
+
+interdits=$(g diff --name-only HEAD origin/main | grep -Ev "$AUTORISES" || true)
+if [ -n "$interdits" ]; then
+  echo "REFUS : ces fichiers ne se déploient pas par ce canal (Seb s'en charge) :"
+  echo "$interdits" | sed 's/^/  - /'
+  journal "REFUS fichiers $avant -> $apres"
+  exit 1
+fi
+
+echo "Mise en ligne $avant -> $apres :"
+g --no-pager log --format='  %h %s' HEAD..origin/main
+g merge --ff-only --quiet origin/main
+cd "$DIR"
+
+retour() {
+  echo "ÉCHEC : $1. Retour à la version $avant."
+  g reset --quiet --hard "$avant"
+  "${COMPOSE[@]}" up -d --force-recreate --quiet-pull >/dev/null 2>&1 || true
+  journal "ÉCHEC ($1) $avant -> $apres, revenu à $avant"
+  exit 1
+}
+
+docker run --rm -v "$DIR/nginx.conf:/etc/nginx/conf.d/default.conf:ro" nginx:1.29-alpine nginx -t -q \
+  || retour "nginx.conf invalide"
+"${COMPOSE[@]}" up -d --force-recreate --quiet-pull >/dev/null 2>&1 || retour "redémarrage du conteneur impossible"
+
+code=000
+for _ in $(seq 1 15); do
+  code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 "$URL" || true)
+  [ "$code" = 200 ] && break
+  sleep 2
+done
+[ "$code" = 200 ] || retour "le site répond $code au lieu de 200"
+
+journal "OK $avant -> $apres"
+echo "OK : $apres est en ligne ($URL répond 200)."

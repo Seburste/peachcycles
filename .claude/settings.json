@@ -1,0 +1,23 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(git status:*)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)",
+      "Bash(git pull --ff-only)",
+      "Bash(git add:*)",
+      "Bash(git commit:*)",
+      "Bash(git push)",
+      "Bash(git revert:*)",
+      "Bash(sudo /usr/local/sbin/peach-deployer)",
+      "Bash(python3 scripts/nettoyer-photo.py:*)",
+      "Bash(curl -s:*)",
+      "Bash(curl -sI:*)"
+    ],
+    "deny": [
+      "Bash(git push --force:*)",
+      "Bash(git push -f:*)",
+      "Read(~/.ssh/**)"
+    ]
+  }
+}

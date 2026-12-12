@@ -22,6 +22,11 @@ directement dans le HTML, dans le bloc `<div class="entry-content">`. Les images
 Si l'un des deux petits scripts en ligne du `<head>` change, recalculer son empreinte dans la
 `Content-Security-Policy` de `nginx.conf` (sinon le navigateur le bloque).
 
+## Modifier le site avec Claude, depuis le VPS
+
+Voir **PASSATION.md** (compte `peach`, Claude Code, mise en ligne par `peach-deployer`) et
+**CLAUDE.md** (consignes lues par Claude).
+
 ## Déploiement sur le VPS
 
 Le dossier sur le VPS est `~/peachcycles`. Mise en ligne ou mise à jour :
