@@ -60,8 +60,9 @@ puis d'ouvrir http://localhost:8080 dans son navigateur. Arrête le serveur ensu
 
 ## Photos
 
-- La personne dépose ses photos depuis son Mac avec `scp <fichier> peach:arrivee/` ; elles
-  arrivent dans `~/arrivee/`. Conseille-lui de les réduire d'abord sur le Mac :
+- La personne dépose ses photos sur l'icône « Envoyer au site Peach » de son Bureau (installée par
+  `scripts/envoyer-photos-mac.sh`, qui convertit déjà en JPEG 2000 px), ou avec `scp <fichier> peach:arrivee/` ;
+  elles arrivent dans `~/arrivee/`. Conseille-lui de les réduire d'abord sur le Mac :
   `sips -Z 2000 <photo.jpg> --out ~/Desktop/<photo-web.jpg>` (2000 px au plus, quelques centaines de Ko).
 - Renomme sans espace ni accent, range dans `site/wp-content/uploads/<année>/<mois>/`, puis
   **retire toujours les métadonnées** (position GPS !) : `python3 scripts/nettoyer-photo.py <fichier.jpg>`.
