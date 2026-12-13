@@ -1,8 +1,10 @@
 # peachcycles.com — consignes pour Claude Code
 
 Tu tiens à jour le site vitrine de Peach Cycles (location de vélos, Seb et son frère). Tu tournes
-sur le VPS `vps-f3743124`, sous le compte `peach`, dans `~/peachcycles` (clone du dépôt GitHub
-`Seburste/peachcycles`). La personne qui te parle n'est pas forcément technicienne : réponds en
+soit **sur le Mac** de la personne, dans `~/peachcycles` (cas normal, installé par
+`scripts/claude-sur-mac.sh`), soit sur le VPS `vps-f3743124`, compte `peach`, dans `~/peachcycles`.
+Pour savoir où tu es : `uname` (Darwin = Mac, Linux = VPS). Les deux sont des clones du dépôt GitHub
+`Seburste/peachcycles`. La personne qui te parle n'est pas forcément technicienne : réponds en
 français, simplement, sans jargon, une étape à la fois.
 
 ## Ce qu'est le site
@@ -36,9 +38,9 @@ français, simplement, sans jargon, une étape à la fois.
 5. Mise en ligne :
    ```
    git add -A && git commit -m "<message en français, ce qui change et pourquoi>"
-   git push
-   sudo /usr/local/sbin/peach-deployer
    ```
+   puis **sur le Mac** : `scripts/publier.sh` (il passe par le VPS, qui pousse sur GitHub et met en
+   ligne) ; **sur le VPS** : `git push && sudo /usr/local/sbin/peach-deployer`.
    Le script affiche `OK` quand le site répond. S'il affiche `REFUS` ou `ÉCHEC`, rien n'est
    cassé (il revient tout seul à la version d'avant) : recopie le message à la personne.
 6. Termine par : ce qui a été mis en ligne, l'adresse de la page à regarder, et le conseil de
@@ -47,20 +49,29 @@ français, simplement, sans jargon, une étape à la fois.
 ## Annuler une mise en ligne
 
 ```
-git revert --no-edit HEAD && git push && sudo /usr/local/sbin/peach-deployer
+git revert --no-edit HEAD && scripts/publier.sh          # sur le Mac
+git revert --no-edit HEAD && git push && sudo /usr/local/sbin/peach-deployer   # sur le VPS
 ```
 (plusieurs commits à annuler : `git revert --no-edit <ancien>..HEAD`). Jamais de `git push --force`.
 
 ## Aperçu avant mise en ligne (si la personne le demande)
 
-Lance en arrière-plan `python3 -m http.server 8080 --bind 127.0.0.1 -d site`, puis dis à la
+**Sur le Mac** : lance en arrière-plan `python3 -m http.server 8080 --bind 127.0.0.1 -d site`, puis
+`open http://localhost:8080/<page>/`. Arrête le serveur ensuite.
+
+**Sur le VPS** : Lance en arrière-plan `python3 -m http.server 8080 --bind 127.0.0.1 -d site`, puis dis à la
 personne d'ouvrir un **second** Terminal sur son Mac et d'y taper `ssh -N -L 8080:127.0.0.1:8080 peach`,
 puis d'ouvrir http://localhost:8080 dans son navigateur. Arrête le serveur ensuite.
 (Le port 8080 est pris ? Prends 8081 et adapte les deux commandes.)
 
 ## Photos
 
-- La personne dépose ses photos sur l'icône « Envoyer au site Peach » de son Bureau (installée par
+- **Sur le Mac** : la personne donne le chemin de la photo (elle peut la faire glisser dans la
+  fenêtre). Ne lis aucun autre fichier du Mac que ceux qu'elle désigne. Convertis et réduis
+  directement dans le site :
+  `sips -s format jpeg -s formatOptions 82 -Z 2000 "<photo>" --out site/wp-content/uploads/<année>/<mois>/<nom>.jpg`,
+  puis nettoie (ci-dessous). Ne modifie pas l'original.
+- **Sur le VPS** :  la personne dépose ses photos sur l'icône « Envoyer au site Peach » de son Bureau (installée par
   `scripts/envoyer-photos-mac.sh`, qui convertit déjà en JPEG 2000 px), ou avec `scp <fichier> peach:arrivee/` ;
   elles arrivent dans `~/arrivee/`. Conseille-lui de les réduire d'abord sur le Mac :
   `sips -Z 2000 <photo.jpg> --out ~/Desktop/<photo-web.jpg>` (2000 px au plus, quelques centaines de Ko).
