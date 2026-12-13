@@ -83,13 +83,27 @@ mkdir -p ~/arrivee && echo 'cd ~/peachcycles 2>/dev/null' >> ~/.bashrc
 ```
 
 **7. Installer Claude Code et le connecter au compte Claude**
+
+L'installateur habituel (`curl -fsSL https://claude.ai/install.sh | bash`) échoue sur ce VPS :
+les serveurs de téléchargement de Claude refusent son adresse **IPv6** (erreur 403). On télécharge
+donc le programme en forçant l'IPv4 (`-4`), on vérifie son empreinte et on le met en place à la main
+(constaté le 12/12/2026 ; l'API de Claude, elle, répond en IPv4 comme en IPv6) :
 ```bash
-curl -fsSL https://claude.ai/install.sh | bash
+B=https://storage.googleapis.com/claude-code-dist-86c565f3-f756-42ad-8dfa-d59b1c096819/claude-code-releases
+v=$(curl -4 -fsSL $B/stable) && echo "version $v" \
+ && curl -4 -fsSL -o ~/claude-bin $B/$v/linux-x64/claude \
+ && curl -4 -fsSL -o ~/claude-manifest.json $B/$v/manifest.json \
+ && grep -q "$(sha256sum ~/claude-bin | cut -d' ' -f1)" ~/claude-manifest.json && echo "EMPREINTE OK" \
+ && chmod +x ~/claude-bin && mkdir -p ~/.local/bin && mv ~/claude-bin ~/.local/bin/claude \
+ && rm -f ~/claude-manifest.json && ~/.local/bin/claude --version
 ```
-Si l'installateur dit que `~/.local/bin` n'est pas dans le PATH :
+Première installation seulement (la mise à jour automatique échouerait, on la coupe) :
 ```bash
-echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.bashrc && source ~/.bashrc
+echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.bashrc && echo 'export DISABLE_AUTOUPDATER=1' >> ~/.bashrc && source ~/.bashrc
 ```
+**Mettre Claude à jour** plus tard : relancer le premier bloc (compte `peach`). Le VPS a aussi reçu
+`precedence ::ffff:0:0/96  100` dans `/etc/gai.conf` (préférer l'IPv4 en sortie ; à retirer si gênant).
+
 Puis :
 ```bash
 cd ~/peachcycles && claude
