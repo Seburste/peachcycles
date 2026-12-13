@@ -125,6 +125,14 @@ puis `sudo systemctl reload ssh`.
 
 ## B. Configurer le Mac de la personne (~10 min)
 
+**Méthode rapide (script)** : sur le Mac, dans le Terminal :
+```bash
+curl -fsSL https://raw.githubusercontent.com/Seburste/peachcycles/main/scripts/config-mac.sh | bash
+```
+Il crée une clé dédiée (`~/.ssh/peach_ed25519`), le raccourci `ssh peach`, le profil Terminal
+« Peachcycles » (par défaut) et un raccourci sur le Bureau, puis copie la clé publique à envoyer à
+Seb. Seb l'autorise (étape 3 ci-dessous). Sinon, à la main :
+
 **1. Sur le Mac : créer sa clé SSH** (Terminal, puis Entrée aux questions ; une phrase de passe est
 conseillée, le trousseau du Mac la retiendra)
 ```bash
